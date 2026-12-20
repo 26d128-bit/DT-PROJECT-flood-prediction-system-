@@ -1,0 +1,354 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNumRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidSource(src) {
+      return src is string && (src == 'open-meteo' || src == 'demo');
+    }
+
+    function isValidRisk(level) {
+      return level is string && (level == 'LOW' || level == 'MEDIUM' || level == 'HIGH');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.language is string && (data.language == 'en' || data.language == 'ta')
+        && data.preferredLocationId is string && data.preferredLocationId.size() >= 1 && data.preferredLocationId.size() <= 64
+        && data.preferredLocationName is string && data.preferredLocationName.size() >= 1 && data.preferredLocationName.size() <= 120
+        && isNumRange(data.preferredLat, -90, 90)
+        && isNumRange(data.preferredLon, -180, 180)
+        && data.notificationsEnabled is bool
+        && isNumRange(data.heavyRainThresholdMm, 5, 100)
+        && isNumRange(data.riskAlertThreshold, 20, 95)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeatherData(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.locationId is string && data.locationId.size() >= 1 && data.locationId.size() <= 64
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 120
+        && isNumRange(data.lat, -90, 90)
+        && isNumRange(data.lon, -180, 180)
+        && isValidSource(data.source)
+        && data.isSimulated is bool
+        && isNumRange(data.elevationM, -500, 9000)
+        && isNumRange(data.temperatureC, -60, 65)
+        && isNumRange(data.humidityPct, 0, 100)
+        && isNumRange(data.rainfallMm, 0, 500)
+        && isNumRange(data.windSpeedKmh, 0, 400)
+        && isNumRange(data.pressureHpa, 800, 1150)
+        && isNumRange(data.weatherCode, 0, 999)
+        && data.conditionLabel is string && data.conditionLabel.size() >= 1 && data.conditionLabel.size() <= 80
+        && data.recordedAt is timestamp;
+    }
+
+    function isValidHistoricalWeather(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.locationId is string && data.locationId.size() >= 1 && data.locationId.size() <= 64
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 120
+        && isValidSource(data.source)
+        && data.isSimulated is bool
+        && isNumRange(data.historical24hRainMm, 0, 1500)
+        && isNumRange(data.historical48hRainMm, 0, 3000)
+        && isNumRange(data.peakHourlyIntensityMm, 0, 500)
+        && isNumRange(data.next24hForecastRainMm, 0, 1500)
+        && data.recordedAt is timestamp;
+    }
+
+    function isValidFloodPrediction(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.locationId is string && data.locationId.size() >= 1 && data.locationId.size() <= 64
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 120
+        && isNumRange(data.lat, -90, 90)
+        && isNumRange(data.lon, -180, 180)
+        && isNumRange(data.score, 0, 100)
+        && isValidRisk(data.level)
+        && data.modelVersion is string && data.modelVersion.size() >= 1 && data.modelVersion.size() <= 64
+        && data.isSimulatedModel is bool
+        && isValidSource(data.weatherSource)
+        && isNumRange(data.rainfallMm, 0, 500)
+        && isNumRange(data.historical24hRainMm, 0, 1500)
+        && isNumRange(data.elevationM, -500, 9000)
+        && data.summaryEn is string && data.summaryEn.size() >= 1 && data.summaryEn.size() <= 600
+        && data.summaryTa is string && data.summaryTa.size() >= 1 && data.summaryTa.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 160
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 120
+        && isValidRisk(data.severity)
+        && data.sourceType is string && (data.sourceType == 'ESTIMATED_MODEL' || data.sourceType == 'OFFICIAL_REFERENCE')
+        && data.category is string && (
+          data.category == 'FLOOD_WARNING' ||
+          data.category == 'HEAVY_RAIN' ||
+          data.category == 'WEATHER_ALERT' ||
+          data.category == 'SEVERE_WEATHER' ||
+          data.category == 'ROUTE_ADVISORY'
+        )
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && data.titleTa is string && data.titleTa.size() >= 1 && data.titleTa.size() <= 240
+        && data.messageEn is string && data.messageEn.size() >= 1 && data.messageEn.size() <= 700
+        && data.messageTa is string && data.messageTa.size() >= 1 && data.messageTa.size() <= 1200
+        && isNumRange(data.riskScore, 0, 100)
+        && isNumRange(data.rainfallMm, 0, 500)
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedLocation(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.locationId is string && data.locationId.size() >= 1 && data.locationId.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nameTa is string && data.nameTa.size() >= 1 && data.nameTa.size() <= 180
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 140
+        && isNumRange(data.lat, -90, 90)
+        && isNumRange(data.lon, -180, 180)
+        && isNumRange(data.elevationM, -500, 9000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRouteHistory(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 120
+        && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 120
+        && isNumRange(data.fromLat, -90, 90)
+        && isNumRange(data.fromLon, -180, 180)
+        && isNumRange(data.toLat, -90, 90)
+        && isNumRange(data.toLon, -180, 180)
+        && isNumRange(data.distanceKm, 0, 2000)
+        && isNumRange(data.durationMin, 0, 10000)
+        && isValidRisk(data.safetyRating)
+        && data.hasInsufficientData is bool
+        && data.createdAt is timestamp;
+    }
+
+    // 1. users collection (strict owner-only, PII isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll([
+          'uid', 'displayName', 'email', 'language',
+          'preferredLocationId', 'preferredLocationName',
+          'preferredLat', 'preferredLon',
+          'notificationsEnabled', 'heavyRainThresholdMm', 'riskAlertThreshold',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'displayName', 'email', 'language',
+          'preferredLocationId', 'preferredLocationName',
+          'preferredLat', 'preferredLon',
+          'notificationsEnabled', 'heavyRainThresholdMm', 'riskAlertThreshold',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'language',
+          'preferredLocationId', 'preferredLocationName',
+          'preferredLat', 'preferredLon',
+          'notificationsEnabled', 'heavyRainThresholdMm', 'riskAlertThreshold',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 2. weather_data collection
+    match /weather_data/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(recordId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'locationId', 'locationName', 'lat', 'lon', 'source',
+          'isSimulated', 'elevationM', 'temperatureC', 'humidityPct',
+          'rainfallMm', 'windSpeedKmh', 'pressureHpa', 'weatherCode',
+          'conditionLabel', 'recordedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'locationId', 'locationName', 'lat', 'lon', 'source',
+          'isSimulated', 'elevationM', 'temperatureC', 'humidityPct',
+          'rainfallMm', 'windSpeedKmh', 'pressureHpa', 'weatherCode',
+          'conditionLabel', 'recordedAt'
+        ])
+        && isValidWeatherData(incoming())
+        && incoming().recordedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 3. historical_weather collection
+    match /historical_weather/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(recordId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'locationId', 'locationName', 'source', 'isSimulated',
+          'historical24hRainMm', 'historical48hRainMm', 'peakHourlyIntensityMm',
+          'next24hForecastRainMm', 'recordedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'locationId', 'locationName', 'source', 'isSimulated',
+          'historical24hRainMm', 'historical48hRainMm', 'peakHourlyIntensityMm',
+          'next24hForecastRainMm', 'recordedAt'
+        ])
+        && isValidHistoricalWeather(incoming())
+        && incoming().recordedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 4. flood_predictions collection
+    match /flood_predictions/{predictionId} {
+      allow get: if isValidId(predictionId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(predictionId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'locationId', 'locationName', 'lat', 'lon', 'score', 'level',
+          'modelVersion', 'isSimulatedModel', 'weatherSource', 'rainfallMm',
+          'historical24hRainMm', 'elevationM', 'summaryEn', 'summaryTa', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'locationId', 'locationName', 'lat', 'lon', 'score', 'level',
+          'modelVersion', 'isSimulatedModel', 'weatherSource', 'rainfallMm',
+          'historical24hRainMm', 'elevationM', 'summaryEn', 'summaryTa', 'createdAt'
+        ])
+        && isValidFloodPrediction(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(predictionId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 5. alerts collection
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(alertId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'dedupeKey', 'locationName', 'severity', 'sourceType', 'category',
+          'titleEn', 'titleTa', 'messageEn', 'messageTa',
+          'riskScore', 'rainfallMm', 'read', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'dedupeKey', 'locationName', 'severity', 'sourceType', 'category',
+          'titleEn', 'titleTa', 'messageEn', 'messageTa',
+          'riskScore', 'rainfallMm', 'read', 'createdAt'
+        ])
+        && isValidAlert(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(alertId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidAlert(incoming())
+        && incoming().userId == existing().userId
+        && incoming().dedupeKey == existing().dedupeKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(alertId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 6. saved_locations collection
+    match /saved_locations/{locationDocId} {
+      allow get: if isValidId(locationDocId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(locationDocId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'locationId', 'name', 'nameTa', 'region', 'lat', 'lon', 'elevationM', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'locationId', 'name', 'nameTa', 'region', 'lat', 'lon', 'elevationM', 'createdAt'
+        ])
+        && isValidSavedLocation(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(locationDocId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 7. route_search_history collection
+    match /route_search_history/{historyId} {
+      allow get: if isValidId(historyId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(historyId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'userId', 'name', 'fromName', 'toName',
+          'fromLat', 'fromLon', 'toLat', 'toLon',
+          'distanceKm', 'durationMin', 'safetyRating', 'hasInsufficientData', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'name', 'fromName', 'toName',
+          'fromLat', 'fromLon', 'toLat', 'toLon',
+          'distanceKm', 'durationMin', 'safetyRating', 'hasInsufficientData', 'createdAt'
+        ])
+        && isValidRouteHistory(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(historyId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidRouteHistory(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'safetyRating']);
+      allow delete: if isValidId(historyId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}

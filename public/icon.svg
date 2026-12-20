@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FloodGuard AI">
+  <rect width="512" height="512" rx="96" fill="#060e1a"/>
+  <path d="M256 64L416 128V248C416 346 346 420 256 448C166 420 96 346 96 248V128L256 64Z" fill="#0d2238" stroke="#14b8a6" stroke-width="20"/>
+  <path d="M160 282C190 252 224 252 256 282C288 312 322 312 352 282" fill="none" stroke="#38bdf8" stroke-width="22" stroke-linecap="round"/>
+  <path d="M174 334C202 308 232 308 256 334C280 360 310 360 338 334" fill="none" stroke="#14b8a6" stroke-width="20" stroke-linecap="round"/>
+  <path d="M256 146L302 222C312 238 300 256 256 256C212 256 200 238 210 222L256 146Z" fill="#14b8a6"/>
+  <circle cx="256" cy="212" r="14" fill="#060e1a"/>
+</svg>

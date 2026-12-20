@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and preferences (single unified user role).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "language": { "type": "string", "enum": ["en", "ta"] },
+        "preferredLocationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "preferredLocationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "preferredLat": { "type": "number" },
+        "preferredLon": { "type": "number" },
+        "notificationsEnabled": { "type": "boolean" },
+        "heavyRainThresholdMm": { "type": "number" },
+        "riskAlertThreshold": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "email", "language",
+        "preferredLocationId", "preferredLocationName",
+        "preferredLat", "preferredLon",
+        "notificationsEnabled", "heavyRainThresholdMm", "riskAlertThreshold",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "WeatherDataRecord": {
+      "title": "WeatherDataRecord",
+      "description": "Snapshot of weather conditions for a user-selected location.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "source": { "type": "string", "enum": ["open-meteo", "demo"] },
+        "isSimulated": { "type": "boolean" },
+        "elevationM": { "type": "number" },
+        "temperatureC": { "type": "number" },
+        "humidityPct": { "type": "number" },
+        "rainfallMm": { "type": "number" },
+        "windSpeedKmh": { "type": "number" },
+        "pressureHpa": { "type": "number" },
+        "weatherCode": { "type": "number" },
+        "conditionLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "locationId", "locationName", "lat", "lon", "source",
+        "isSimulated", "elevationM", "temperatureC", "humidityPct",
+        "rainfallMm", "windSpeedKmh", "pressureHpa", "weatherCode",
+        "conditionLabel", "recordedAt"
+      ]
+    },
+    "HistoricalWeatherRecord": {
+      "title": "HistoricalWeatherRecord",
+      "description": "Past 24h and 48h rainfall accumulation snapshots for flood-risk baseline comparison.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "source": { "type": "string", "enum": ["open-meteo", "demo"] },
+        "isSimulated": { "type": "boolean" },
+        "historical24hRainMm": { "type": "number" },
+        "historical48hRainMm": { "type": "number" },
+        "peakHourlyIntensityMm": { "type": "number" },
+        "next24hForecastRainMm": { "type": "number" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "locationId", "locationName", "source", "isSimulated",
+        "historical24hRainMm", "historical48hRainMm", "peakHourlyIntensityMm",
+        "next24hForecastRainMm", "recordedAt"
+      ]
+    },
+    "FloodPredictionRecord": {
+      "title": "FloodPredictionRecord",
+      "description": "Software-based flash flood risk estimation result with score 0-100 and category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "score": { "type": "number" },
+        "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "modelVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "isSimulatedModel": { "type": "boolean" },
+        "weatherSource": { "type": "string", "enum": ["open-meteo", "demo"] },
+        "rainfallMm": { "type": "number" },
+        "historical24hRainMm": { "type": "number" },
+        "elevationM": { "type": "number" },
+        "summaryEn": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "summaryTa": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "locationId", "locationName", "lat", "lon", "score", "level",
+        "modelVersion", "isSimulatedModel", "weatherSource", "rainfallMm",
+        "historical24hRainMm", "elevationM", "summaryEn", "summaryTa", "createdAt"
+      ]
+    },
+    "AlertRecord": {
+      "title": "AlertRecord",
+      "description": "Bilingual software-estimated flood/weather alerts with duplicate prevention key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dedupeKey": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "sourceType": { "type": "string", "enum": ["ESTIMATED_MODEL", "OFFICIAL_REFERENCE"] },
+        "category": { "type": "string", "enum": ["FLOOD_WARNING", "HEAVY_RAIN", "WEATHER_ALERT", "SEVERE_WEATHER", "ROUTE_ADVISORY"] },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleTa": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "messageEn": { "type": "string", "minLength": 1, "maxLength": 700 },
+        "messageTa": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "riskScore": { "type": "number" },
+        "rainfallMm": { "type": "number" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dedupeKey", "locationName", "severity", "sourceType", "category",
+        "titleEn", "titleTa", "messageEn", "messageTa",
+        "riskScore", "rainfallMm", "read", "createdAt"
+      ]
+    },
+    "SavedLocation": {
+      "title": "SavedLocation",
+      "description": "User-saved hilly region monitoring location.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameTa": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "elevationM": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "locationId", "name", "nameTa", "region", "lat", "lon", "elevationM", "createdAt"
+      ]
+    },
+    "RouteSearchHistory": {
+      "title": "RouteSearchHistory",
+      "description": "User's route search history and exposure assessment results.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fromLat": { "type": "number" },
+        "fromLon": { "type": "number" },
+        "toLat": { "type": "number" },
+        "toLon": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "safetyRating": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "hasInsufficientData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "fromName", "toName",
+        "fromLat", "fromLon", "toLat", "toLon",
+        "distanceKm", "durationMin", "safetyRating", "hasInsufficientData", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, language, notification, and location preferences."
+    },
+    "/weather_data/{recordId}": {
+      "schema": { "$ref": "#/entities/WeatherDataRecord" },
+      "description": "Live or demonstration weather snapshots saved per user."
+    },
+    "/historical_weather/{recordId}": {
+      "schema": { "$ref": "#/entities/HistoricalWeatherRecord" },
+      "description": "Historical 24h/48h rainfall baseline snapshots per user."
+    },
+    "/flood_predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/FloodPredictionRecord" },
+      "description": "Software-based flood-risk predictions (0-100) saved per user."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertRecord" },
+      "description": "User-scoped bilingual flood/weather alerts with duplicate prevention."
+    },
+    "/saved_locations/{locationDocId}": {
+      "schema": { "$ref": "#/entities/SavedLocation" },
+      "description": "User's bookmarked hilly region monitoring locations."
+    },
+    "/route_search_history/{historyId}": {
+      "schema": { "$ref": "#/entities/RouteSearchHistory" },
+      "description": "User's route search history and saved corridor evaluations."
+    }
+  }
+}

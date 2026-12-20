@@ -1,0 +1,6 @@
+{
+  "name": "FloodGuard AI",
+  "description": "Software-based flash flood prediction and early warning system for hilly regions with live weather monitoring, interactive Leaflet maps, safe route guidance, and English/Tamil alerts.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
